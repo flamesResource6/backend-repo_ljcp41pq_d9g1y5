@@ -1,48 +1,84 @@
 """
-Database Schemas
+Database Schemas for OMA (Online Money Academy)
 
-Define your MongoDB collection schemas here using Pydantic models.
-These schemas are used for data validation in your application.
+Each Pydantic model represents a MongoDB collection. The collection name is the
+lowercased class name. Example: class User -> collection "user".
 
-Each Pydantic model represents a collection in your database.
-Model name is converted to lowercase for the collection name:
-- User -> "user" collection
-- Product -> "product" collection
-- BlogPost -> "blogs" collection
+These schemas are used for validation in API endpoints and by the database
+viewer tooling (via GET /schema).
 """
 
-from pydantic import BaseModel, Field
-from typing import Optional
+from typing import Optional, List
+from pydantic import BaseModel, Field, EmailStr
+from datetime import datetime
 
-# Example schemas (replace with your own):
-
-class User(BaseModel):
-    """
-    Users collection schema
-    Collection name: "user" (lowercase of class name)
-    """
-    name: str = Field(..., description="Full name")
-    email: str = Field(..., description="Email address")
-    address: str = Field(..., description="Address")
-    age: Optional[int] = Field(None, ge=0, le=120, description="Age in years")
-    is_active: bool = Field(True, description="Whether user is active")
-
-class Product(BaseModel):
-    """
-    Products collection schema
-    Collection name: "product" (lowercase of class name)
-    """
-    title: str = Field(..., description="Product title")
-    description: Optional[str] = Field(None, description="Product description")
-    price: float = Field(..., ge=0, description="Price in dollars")
-    category: str = Field(..., description="Product category")
-    in_stock: bool = Field(True, description="Whether product is in stock")
-
-# Add your own schemas here:
 # --------------------------------------------------
+# Core user schema
+# --------------------------------------------------
+class User(BaseModel):
+    name: str = Field(..., description="Full name")
+    email: EmailStr = Field(..., description="Email address")
+    role: str = Field("student", description="user role: student | teacher | admin")
+    avatar_url: Optional[str] = Field(None, description="Profile image URL")
+    bio: Optional[str] = Field("", description="Short bio")
+    is_active: bool = Field(True, description="Active status")
 
-# Note: The Flames database viewer will automatically:
-# 1. Read these schemas from GET /schema endpoint
-# 2. Use them for document validation when creating/editing
-# 3. Handle all database operations (CRUD) directly
-# 4. You don't need to create any database endpoints!
+# --------------------------------------------------
+# Catalog: Categories and Courses (simplified for demo)
+# --------------------------------------------------
+class Category(BaseModel):
+    title: str = Field(..., description="Category display title")
+    slug: str = Field(..., description="Unique slug for routing")
+    description: Optional[str] = Field(None, description="Short description")
+    color: Optional[str] = Field(None, description="Theme color for UI chips")
+    icon: Optional[str] = Field(None, description="Icon name for UI")
+
+class Course(BaseModel):
+    title: str
+    slug: str
+    description: Optional[str] = None
+    category_slug: str = Field(..., description="Slug of parent category")
+    level: str = Field("beginner", description="beginner | intermediate | advanced")
+    author_id: Optional[str] = None
+
+# --------------------------------------------------
+# Live Sessions
+# --------------------------------------------------
+class LiveSession(BaseModel):
+    title: str
+    description: Optional[str] = None
+    start_time: datetime
+    end_time: datetime
+    host_name: str
+    category_slug: str
+    meeting_url: Optional[str] = None
+    recording_url: Optional[str] = None
+    tags: List[str] = []
+
+# --------------------------------------------------
+# Community Threads
+# --------------------------------------------------
+class Thread(BaseModel):
+    title: str
+    content: str
+    category_slug: str
+    author_name: str
+    author_id: Optional[str] = None
+    tags: List[str] = []
+    upvotes: int = 0
+
+class Reply(BaseModel):
+    thread_id: str
+    content: str
+    author_name: str
+    author_id: Optional[str] = None
+
+# --------------------------------------------------
+# Certificates (placeholder schema for future steps)
+# --------------------------------------------------
+class Certificate(BaseModel):
+    user_id: str
+    course_slug: str
+    issued_at: datetime
+    certificate_id: str
+    verification_url: Optional[str] = None
